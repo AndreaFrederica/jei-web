@@ -94,6 +94,7 @@
         @update:active-type-key="activeTypeKey = $event"
         @go-back="goBackInDialog"
         @close="closeDialog"
+        @variant-click="openVariant"
         @item-click="openDialogByItemKey"
         @wiki-item-click="(key) => openDialogByItemKey(key, 'wiki')"
         @machine-item-click="openMachineItem"
@@ -223,6 +224,10 @@
       @update:recipe-view-mode="settingsStore.setRecipeViewMode($event)"
       :item-click-default-tab="settingsStore.itemClickDefaultTab"
       @update:item-click-default-tab="settingsStore.setItemClickDefaultTab($event)"
+      :wiki-if-no-recipe="settingsStore.wikiIfNoRecipe"
+      @update:wiki-if-no-recipe="settingsStore.setWikiIfNoRecipe($event)"
+      :combine-variants="settingsStore.combineVariants"
+      @update:combine-variants="settingsStore.setCombineVariants($event)"
       :recipe-slot-show-name="settingsStore.recipeSlotShowName"
       @update:recipe-slot-show-name="settingsStore.setRecipeSlotShowName($event)"
       :recipe-query-show-data-sources="settingsStore.recipeQueryShowDataSources"
@@ -329,6 +334,7 @@
       :plugin-context="pluginContext"
       :plugin-tabs="pluginTabs"
       :resolve-plugin-api="resolvePluginApi"
+      @variant-click="openVariant"
       @item-click="openDialogByItemKey"
       @wiki-item-click="(key) => openDialogByItemKey(key, 'wiki')"
       @machine-item-click="openMachineItem"
@@ -1668,16 +1674,23 @@ watch(parsedSearch, () => {
   triggerSearchFilterDebounced();
 });
 
+import { collapseVariants } from 'src/jei/pack/direct/variants';
+watch(() => settingsStore.combineVariants,()=>{page.value=1});
+function openVariant(key: ItemKey){
+ const tab=activeTab.value;
+ openDialogByItemKey(key,tab==='uses'||tab==='wiki'||tab==='planner'||tab==='icon'?tab:'recipes');
+}
 const filteredItems = computed(() => {
   const map = index.value?.itemsByKeyHash;
   if (!map) return [];
-  return filteredKeyHashes.value
+  const entries = filteredKeyHashes.value
     .map((keyHash) => {
       const def = map.get(keyHash);
       if (!def) return null;
       return { keyHash, def };
     })
     .filter((entry): entry is { keyHash: string; def: ItemDef } => entry !== null);
+  return settingsStore.combineVariants && pack.value?.manifest.packId==='aef-direct'?collapseVariants(entries):entries;
 });
 
 const pageCount = computed(() => {
@@ -3408,13 +3421,20 @@ function focusDetailPanelOnMobileItemOpen(): void {
   }
 }
 
+function defaultItemTab(key: ItemKey) {
+  const tab = settingsStore.itemClickDefaultTab;
+  if (tab === 'recipes' && settingsStore.wikiIfNoRecipe && index.value &&
+      recipesProducingItem(index.value, key).length === 0) return 'wiki';
+  return tab;
+}
+
 function openDialogByKeyHash(
   keyHash: string,
   tab?: 'recipes' | 'uses' | 'wiki' | 'icon' | 'planner',
 ) {
-  const actualTab = tab ?? settingsStore.itemClickDefaultTab;
   const def = index.value?.itemsByKeyHash.get(keyHash);
   if (!def) return;
+  const actualTab = tab ?? defaultItemTab(def.key);
 
   // 如果当前不在资料查看器，切换到资料查看器
   if (centerTab.value !== 'recipe') {
@@ -3434,7 +3454,7 @@ function openDialogByKeyHash(
 }
 
 function openDialogByItemKey(key: ItemKey, tab?: 'recipes' | 'uses' | 'wiki' | 'icon' | 'planner') {
-  const actualTab = tab ?? settingsStore.itemClickDefaultTab;
+  const actualTab = tab ?? defaultItemTab(key);
   // 如果当前不在资料查看器，切换到资料查看器
   if (centerTab.value !== 'recipe') {
     centerTab.value = 'recipe';
@@ -3461,7 +3481,7 @@ function openDialogByItemKey(key: ItemKey, tab?: 'recipes' | 'uses' | 'wiki' | '
 }
 
 function openStackDialog(keyHash: string, tab?: 'recipes' | 'uses' | 'wiki' | 'icon' | 'planner') {
-  const actualTab = tab ?? settingsStore.itemClickDefaultTab;
+  const actualTab = tab;
   const def = index.value?.itemsByKeyHash.get(keyHash);
   if (!def) return;
   if (dialogOpen.value || settingsStore.recipeViewMode === 'panel') {
@@ -3472,11 +3492,10 @@ function openStackDialog(keyHash: string, tab?: 'recipes' | 'uses' | 'wiki' | 'i
 }
 
 function openDialogFromFavorites(keyHash: string) {
-  const tab = settingsStore.itemClickDefaultTab;
   if (settingsStore.favoritesOpensNewStack) {
-    openStackDialog(keyHash, tab);
+    openStackDialog(keyHash);
   } else {
-    openDialogByKeyHash(keyHash, tab);
+    openDialogByKeyHash(keyHash);
   }
 }
 

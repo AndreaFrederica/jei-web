@@ -3,6 +3,7 @@
   "compilerOptions": {
     "allowImportingTsExtensions": true
   },
+  "include": ["src/**/*", ".quasar/**/*.d.ts", "quasar.config.ts", "vitest.config.ts"],
   "exclude": [
     "dist",
     "node_modules",

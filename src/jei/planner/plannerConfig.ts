@@ -66,6 +66,7 @@ export function isRecipeEnabledForScenario(
   recipe: Recipe,
   scenario: ResolvedPlannerScenario,
 ): boolean {
+  if (recipe.params?.queryOnly) return false;
   if (scenario.disabledRecipeIds.has(recipe.id)) return false;
   const featureId = scenario.featureIdByRecipeId.get(recipe.id);
   if (featureId && !scenario.enabledFeatureIds.has(featureId)) return false;

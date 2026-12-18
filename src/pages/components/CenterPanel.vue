@@ -165,7 +165,8 @@
                 :resolve-plugin-api="resolvePluginApi"
                 panel-class="jei-panel__panels"
                 @item-click="$emit('item-click', $event)"
-                @wiki-item-click="$emit('wiki-item-click', $event)"
+                @variant-click="$emit('variant-click', $event)"
+          @wiki-item-click="$emit('wiki-item-click', $event)"
                 @machine-item-click="$emit('machine-item-click', $event)"
                 @save-plan="$emit('save-plan', $event)"
                 @share-plan="$emit('share-plan', $event)"
@@ -365,6 +366,7 @@ defineEmits<{
   'go-back': [];
   close: [];
   'item-click': [keyHash: ItemKey];
+  'variant-click': [key:ItemKey];
   'wiki-item-click': [keyHash: ItemKey];
   'machine-item-click': [itemId: string];
   'save-plan': [payload: any]; // eslint-disable-line @typescript-eslint/no-explicit-any

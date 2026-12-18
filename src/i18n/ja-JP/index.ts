@@ -623,6 +623,8 @@ export default {
   iconDisplayModeModern: 'Modern',
   iconDisplayModeJeiClassic: 'JEI Classic',
   itemIconLoadingAnimation: 'アイテムアイコン読み込みアニメーション',
+  wikiIfNoRecipe: 'レシピがない場合は Wiki を開く',
+  combineVariants: '同名アイテムを種類別のタブにまとめる（エンドフィールド Direct）',
   itemClickDefaultTab: 'アイテムクリック時のデフォルトタブ',
   recipeDataSources: 'データソース',
   importShareLinkOrJson: '共有リンクまたはJSONをインポート',

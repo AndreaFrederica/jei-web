@@ -277,6 +277,16 @@
                       "
                     />
                     <q-toggle
+                      :label="t('wikiIfNoRecipe')"
+                      :model-value="wikiIfNoRecipe"
+                      @update:model-value="$emit('update:wiki-if-no-recipe', !!$event)"
+                    />
+                    <q-toggle
+                      :label="t('combineVariants')"
+                      :model-value="combineVariants"
+                      @update:model-value="$emit('update:combine-variants', !!$event)"
+                    />
+                    <q-toggle
                       :label="t('recipeSlotShowName')"
                       :model-value="recipeSlotShowName"
                       @update:model-value="$emit('update:recipe-slot-show-name', !!$event)"
@@ -1068,6 +1078,8 @@ const props = defineProps<{
   itemIconLoadingAnimation: boolean;
   itemClickDefaultTab: ItemClickDefaultTab;
   recipeViewMode: 'dialog' | 'panel';
+  wikiIfNoRecipe: boolean;
+  combineVariants: boolean;
   recipeSlotShowName: boolean;
   recipeQueryShowDataSources: boolean;
   favoritesOpensNewStack: boolean;
@@ -1155,6 +1167,8 @@ const emit = defineEmits<{
   'update:item-icon-loading-animation': [value: boolean];
   'update:recipe-view-mode': [value: 'dialog' | 'panel'];
   'update:item-click-default-tab': [value: ItemClickDefaultTab];
+  'update:wiki-if-no-recipe': [value: boolean];
+  'update:combine-variants': [value: boolean];
   'update:recipe-slot-show-name': [value: boolean];
   'update:recipe-query-show-data-sources': [value: boolean];
   'update:favorites-open-stack': [value: boolean];

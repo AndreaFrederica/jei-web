@@ -1,5 +1,8 @@
 <template>
   <div class="fit column">
+    <q-tabs v-if="settingsStore.combineVariants && variantsFor(currentItemDef).length" dense no-caps align="left" class="col-auto" active-color="primary" :model-value="currentItemKey?.id" @update:model-value="$emit('variant-click',{id:$event})">
+      <q-tab v-for="v in variantsFor(currentItemDef)" :key="v.id" :name="v.id" :label="v.label" :title="v.id" />
+    </q-tabs>
     <!-- Planner 标签页 -->
     <div
       v-if="pack && index && currentItemKey"
@@ -78,6 +81,13 @@
         </div>
         <q-separator />
 
+        <div v-if="pack?.manifest.packId === 'aef-direct' && currentItemDef.wiki?.facts" class="row q-gutter-sm">
+          <div v-for="(value, label) in (currentItemDef.wiki.facts as Record<string, string>)"
+            :key="label" class="q-pa-sm rounded-borders">
+            <div class="text-caption text-grey">{{ label }}</div>
+            <div class="text-weight-medium">{{ value }}</div>
+          </div>
+        </div>
         <template v-if="hasExtensionWikiRenderers">
           <div class="wiki-renderer-stack column q-gutter-lg">
             <section
@@ -269,6 +279,15 @@
           <div v-else class="text-caption text-grey-7">{{ t('noTags') }}</div>
         </div>
 
+        <DirectWiki
+          v-if="pack?.manifest.packId === 'aef-direct' && currentItemDef.wiki?.sections"
+          :key="currentItemDef.key.id + settingsStore.language"
+          :id="currentItemDef.key.id"
+          :pack="pack"
+          :table="String(currentItemDef.wiki.table || 'ItemTable')"
+          :lang="settingsStore.language"
+          :sections="currentItemDef.wiki.sections as Sections"
+        />
         <q-expansion-item dense dense-toggle icon="bug_report" :label="t('wikiDebug')">
           <q-card flat bordered>
             <q-card-section class="q-pa-sm">
@@ -396,6 +415,12 @@
       class="col overflow-auto"
       :class="containerClass"
     >
+      <DispatchQuote
+        v-if="activeTab === 'recipes' && pack?.manifest.packId === 'aef-direct' && currentItemKey"
+        :key="currentItemKey.id"
+        :item="currentItemKey.id"
+        :recipes="pack.recipes"
+      />
       <div v-if="activeRecipeGroups.length" class="jei-type-layout">
         <div v-if="typeMachineIcons.length" class="jei-type-sidebar">
           <q-btn
@@ -576,6 +601,10 @@
 </template>
 
 <script setup lang="ts">
+import DispatchQuote from 'src/jei/pack/direct/DispatchQuote.vue';
+import { variantsFor } from 'src/jei/pack/direct/variants';
+import DirectWiki from 'src/jei/pack/direct/DirectWiki.vue';
+import type { Sections } from 'src/jei/pack/direct/details';
 import { computed, onBeforeUnmount, provide, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import MarkdownIt from 'markdown-it';
@@ -1481,6 +1510,7 @@ const iconSpritePreviewImageStyle = computed(() => {
 
 const emit = defineEmits<{
   'item-click': [keyHash: ItemKey];
+  'variant-click': [key:ItemKey];
   'wiki-item-click': [keyHash: ItemKey];
   'machine-item-click': [itemId: string];
   'save-plan': [payload: any]; // eslint-disable-line @typescript-eslint/no-explicit-any

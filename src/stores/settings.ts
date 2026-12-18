@@ -216,6 +216,8 @@ export const useSettingsStore = defineStore('settings', {
       debugLayout: false,
       debugNavPanel: false,
       recipeViewMode: 'panel' as 'dialog' | 'panel',
+      wikiIfNoRecipe: true,
+      combineVariants: typeof localStorage === 'undefined' || localStorage.getItem('jei.direct.combineVariants') !== '0',
       recipeSlotShowName: true,
       recipeQueryShowDataSources: false,
       selectedPack: 'aef',
@@ -340,6 +342,14 @@ export const useSettingsStore = defineStore('settings', {
         debugNavPanel:
           typeof parsed.debugNavPanel === 'boolean' ? parsed.debugNavPanel : defaults.debugNavPanel,
         recipeViewMode,
+        wikiIfNoRecipe:
+          typeof parsed.wikiIfNoRecipe === 'boolean'
+            ? parsed.wikiIfNoRecipe
+            : defaults.wikiIfNoRecipe,
+        combineVariants:
+          typeof parsed.combineVariants === 'boolean'
+            ? parsed.combineVariants
+            : defaults.combineVariants,
         recipeSlotShowName:
           typeof parsed.recipeSlotShowName === 'boolean'
             ? parsed.recipeSlotShowName
@@ -618,6 +628,14 @@ export const useSettingsStore = defineStore('settings', {
       this.recipeViewMode = mode;
       void this.save();
     },
+    setWikiIfNoRecipe(enabled: boolean) {
+      this.wikiIfNoRecipe = enabled;
+      void this.save();
+    },
+    setCombineVariants(enabled: boolean) {
+      this.combineVariants = enabled;
+      void this.save();
+    },
     setRecipeSlotShowName(enabled: boolean) {
       this.recipeSlotShowName = enabled;
       void this.save();
@@ -890,6 +908,8 @@ export const useSettingsStore = defineStore('settings', {
         debugLayout: this.debugLayout,
         debugNavPanel: this.debugNavPanel,
         recipeViewMode: this.recipeViewMode,
+        wikiIfNoRecipe: this.wikiIfNoRecipe,
+        combineVariants: this.combineVariants,
         recipeSlotShowName: this.recipeSlotShowName,
         recipeQueryShowDataSources: this.recipeQueryShowDataSources,
         selectedPack: this.selectedPack,
@@ -986,6 +1006,10 @@ export const useSettingsStore = defineStore('settings', {
       if (typeof parsed.debugNavPanel === 'boolean') this.debugNavPanel = parsed.debugNavPanel;
       if (parsed.recipeViewMode === 'panel' || parsed.recipeViewMode === 'dialog')
         this.recipeViewMode = parsed.recipeViewMode;
+      if (typeof parsed.wikiIfNoRecipe === 'boolean')
+        this.wikiIfNoRecipe = parsed.wikiIfNoRecipe;
+      if (typeof parsed.combineVariants === 'boolean')
+        this.combineVariants = parsed.combineVariants;
       if (typeof parsed.recipeSlotShowName === 'boolean')
         this.recipeSlotShowName = parsed.recipeSlotShowName;
       if (typeof parsed.recipeQueryShowDataSources === 'boolean')

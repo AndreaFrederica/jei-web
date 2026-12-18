@@ -1,6 +1,6 @@
 import type { ItemId, ItemKey, PackData, Recipe, RecipeTypeDef, SlotContent, SlotDef, Stack, StackItem, StackTag } from 'src/jei/types';
 import type { JeiIndex } from 'src/jei/indexing/buildIndex';
-import { recipesProducingItem } from 'src/jei/indexing/buildIndex';
+import { recipesProducingItem as indexedRecipes } from 'src/jei/indexing/buildIndex';
 import { itemKeyHash } from 'src/jei/indexing/key';
 import { normalizeTagId } from 'src/jei/tags/resolve';
 
@@ -135,6 +135,11 @@ function getRecipeSortTuple(
   // Prefer higher planner priority and meaningful output before minimizing complexity.
   const inputsLen = outputForItem > 0 ? inputs.length : 9998;
   return [priority, hasTime, time, inputsLen, recipeId];
+}
+
+// Finite stock has no continuous production rate.
+function recipesProducingItem(index: JeiIndex, key: ItemKey) {
+  return indexedRecipes(index, key).filter((id) => !index.recipesById.get(id)?.params?.queryOnly);
 }
 
 export function sortRecipeOptionsForItem(
@@ -912,6 +917,7 @@ export function getRecipeTime(recipe: Recipe, recipeType: RecipeTypeDef | undefi
       if (param in recipe.params) {
         const value = finiteNumberOr(recipe.params[param], 0);
         if (value > 0) {
+          if (recipe.params.timeUnit === 's') return value;
           // AEF typically uses ticks (20 ticks = 1 second)
           // Or sometimes seconds directly, need to detect
           // If value > 100, it's likely in ticks

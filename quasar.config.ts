@@ -73,6 +73,13 @@ export default defineConfig((ctx) => {
 
       extendViteConf(viteConf) {
         viteConf.base = './';
+        // Keep generated packs and sibling scraper checkouts out of Windows file watchers.
+        if (ctx.dev) {
+          viteConf.server ??= {};
+          viteConf.server.watch = {
+            ignored: ['**/{.history,.sisyphus,dist,temp,submodules,*-data-source,*-scraper,scrapers,novel-helper,jeiweb-world-gen}/**', '**/public/{packs,temp}/**'],
+          };
+        }
       },
       // viteVuePluginOptions: {},
 

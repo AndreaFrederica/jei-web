@@ -34,6 +34,7 @@ import {
   applyImageProxyToPack,
   ensurePackImageProxyTokens,
 } from './imageProxy';
+import { calibrate, readCalibration } from './direct/calibration';
 import JSZip from 'jszip';
 import { appPath, packBasePath } from 'src/utils/app-path';
 
@@ -2932,6 +2933,23 @@ export async function loadRuntimePack(
 }
 
 export async function loadPack(packId: string, onProgress?: ProgressCallback): Promise<PackData> {
+  if (packId === 'aef-direct') {
+    const worker = new Worker(new URL('./direct/direct.worker.ts', import.meta.url), { type: 'module' });
+    try {
+      return await new Promise<PackData>((resolve, reject) => {
+        worker.onmessage = ({ data }) => {
+          if (data.error) reject(new Error(data.error));
+          else if (data.pack) resolve(calibrate(data.pack, readCalibration(data.pack.manifest.version)));
+          else onProgress?.(data.progress);
+        };
+        worker.onerror = (event) => reject(new Error(event.message || 'Direct worker failed'));
+        worker.onmessageerror = () => reject(new Error('Invalid Direct worker message'));
+        worker.postMessage({ refresh: packRefreshToken.has(packId) });
+      });
+    } finally {
+      worker.terminate();
+    }
+  }
   const source = getPackSource(packId);
   if (isAggregateSource(source)) {
     return loadAggregatePack(packId, source, onProgress);

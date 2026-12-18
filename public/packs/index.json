@@ -1,6 +1,10 @@
 {
   "packs": [
     {
+      "packId": "aef-direct",
+      "label": "Arknights:Endfield (Direct · CDN)"
+    },
+    {
       "packId": "aef",
       "label": "Arknights:Endfield",
       "mirrors": [

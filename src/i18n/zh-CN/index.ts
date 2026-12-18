@@ -612,6 +612,8 @@ export default {
   iconDisplayModeModern: 'Modern',
   iconDisplayModeJeiClassic: 'JEI Classic',
   itemIconLoadingAnimation: '物品图标加载动画',
+  wikiIfNoRecipe: '无配方时自动打开维基',
+  combineVariants: '整合模式 · 同名物品按类型分栏（终末地 Direct）',
   itemClickDefaultTab: '点击物品默认打开',
   recipeDataSources: '数据源',
   importShareLinkOrJson: '导入分享链接或 JSON',

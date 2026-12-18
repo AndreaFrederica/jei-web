@@ -629,6 +629,8 @@ export default {
   iconDisplayModeModern: 'Modern',
   iconDisplayModeJeiClassic: 'JEI Classic',
   itemIconLoadingAnimation: 'Item Icon Loading Animation',
+  wikiIfNoRecipe: 'Open Wiki when there are no recipes',
+  combineVariants: 'Group same-name items by type (Endfield Direct)',
   itemClickDefaultTab: 'Default Tab on Item Click',
   recipeDataSources: 'Data Sources',
   importShareLinkOrJson: 'Import Share Link or JSON',
