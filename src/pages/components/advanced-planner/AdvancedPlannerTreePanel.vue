@@ -100,6 +100,7 @@
               </div>
               <div class="planner__tree-name">
                 <div class="planner__tree-name-main">
+                  <RecipeRouteButton v-if="row.node.kind === 'item'" :items="[row.node.itemKey]" />
                   {{ row.node.kind === 'item' ? itemName(row.node.itemKey) : row.node.id }}
                 </div>
                 <div class="planner__tree-name-sub text-caption text-grey-7">
@@ -192,6 +193,7 @@
           />
           <div v-else style="width: 28px"></div>
           <div class="planner__tree-content">
+            <RecipeRouteButton v-if="row.node.kind === 'item'" :items="[row.node.itemKey]" />
             <stack-view
               v-if="row.node.kind === 'item'"
               :content="{
@@ -246,6 +248,8 @@
 </template>
 
 <script setup lang="ts">
+import RecipeRouteButton from 'src/jei/components/RecipeRouteButton.vue';
+
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import StackView from 'src/jei/components/StackView.vue';

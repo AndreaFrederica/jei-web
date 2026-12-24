@@ -1,3 +1,4 @@
+import {normalizeRouteLimits} from './routeLimits';
 import type { ItemId, ItemKey } from '../types';
 import type {
   AdvancedObjectiveEntry,
@@ -143,6 +144,7 @@ function normalizePlan(value: unknown): PlannerSavePayload {
         : value.pc === 1 ||
           value.preferSingleRecipeChain === true ||
           (value.pc === undefined && value.preferSingleRecipeChain === undefined),
+    ...(value.rl || value.routeLimits ? {routeLimits:normalizeRouteLimits(value.rl ?? value.routeLimits)} : {}),
     selectedRecipeIdByItemKeyHash: normalizeStringRecord(
       value.sr ?? value.selectedRecipeIdByItemKeyHash,
     ),
@@ -273,6 +275,7 @@ function toCompactPlan(plan: PlannerSavePayload): CompactPlannerSharePayload['l'
     ...(plan.useProductRecovery ? { pr: 1 } : {}),
     im: plan.integerMachines !== false ? 1 : 0,
     dr: plan.discreteMachineRates !== false ? 1 : 0,
+    ...(plan.routeLimits && Object.keys(plan.routeLimits).length ? {rl:plan.routeLimits} : {}),
     pc: plan.preferSingleRecipeChain !== false ? 1 : 0,
     ...(plan.plannerProfileId ? { pp: plan.plannerProfileId } : {}),
     ...(plan.enabledPlannerFeatureIds ? { pf: plan.enabledPlannerFeatureIds } : {}),

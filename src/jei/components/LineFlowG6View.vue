@@ -1,9 +1,16 @@
 <template>
+  <div class="route-canvas">
+  <button v-if="openRoute" class="route-switch" :aria-pressed="routeMode" @click="routeMode = !routeMode">
+    {{ routeMode ? '请选择要调整的节点 · 取消' : '调整线路' }}
+  </button>
   <div ref="containerEl" class="line-flow-g6"></div>
+  </div>
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { editRoute } from './recipeRoute';
+
+import { inject, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { Dark } from 'quasar';
 import { Graph } from '@antv/g6';
 import type { EdgeData, GraphData, NodeData } from '@antv/g6';
@@ -45,6 +52,8 @@ type EdgeDataRecord = {
   fluidId?: string;
 };
 
+const routeMode = ref(false);
+const openRoute = inject(editRoute, null);
 const props = defineProps<{
   nodes: Node[];
   edges: Edge[];
@@ -583,7 +592,17 @@ onMounted(() => {
   });
 
   graph.on('node:click', (evt) => {
-    emit('update:selected-node-id', eventNodeId(evt));
+    const id = eventNodeId(evt);
+    if (routeMode.value && openRoute) {
+      const data = props.nodes.find(node => node.id === id)?.data;
+      const items = data?.outputItemKeys ?? (data?.itemKey ? [data.itemKey] : []);
+      if (items.length) {
+        routeMode.value = false;
+        openRoute(items);
+      }
+      return;
+    }
+    emit('update:selected-node-id', id);
   });
   graph.on('canvas:click', () => {
     emit('update:selected-node-id', null);
@@ -645,4 +664,10 @@ onBeforeUnmount(() => {
   width: 100%;
   height: 100%;
 }
+</style>
+
+<style scoped>
+.route-canvas {position:relative;width:100%;height:100%}
+.route-switch { position:absolute;top:8px;right:8px;z-index:5;padding:5px 10px;border:1px solid #7796b5;border-radius:6px;background:white;color:#24517b;cursor:pointer }
+.route-switch[aria-pressed=true]{background:#196ca8;color:white}
 </style>

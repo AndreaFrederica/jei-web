@@ -47,6 +47,7 @@
                 : '原料'
         }}</span></template
       >
+      <RecipeRouteButton v-if="card.routeItems.length" :items="card.routeItems" />
     </header>
     <div v-if="card.kind !== 'machine' && !card.members.length" class="raw">
       <div v-if="card.key" class="icon"><slot :item="card.key" /></div>
@@ -54,8 +55,9 @@
       ><em>{{ card.subtitle }}</em>
     </div>
     <template v-else>
-      <div v-if="card.showLoad && load !== null" class="load">
-        <meter min="0" max="100" :value="load" />{{ load }}%
+      <div v-if="card.usage !== null" class="load">
+        <span :title="card.subtitle">{{ card.subtitle.replace(/\/(min|s|h) (?=\/ )/, ' ') }}</span>
+        <meter min="0" max="1" :value="card.usage" />{{ +(card.usage * 100).toFixed(1) }}%
       </div>
       <div class="recipe nowheel nodrag nopan">
         <div v-for="(list, i) in [card.inputs, card.outputs]" :key="i" class="bin">
@@ -87,7 +89,7 @@
       </footer>
       <footer v-else>
         <span v-if="card.seconds">◷ {{ +card.seconds.toFixed(3) }}s</span>
-        <small v-else>{{ card.subtitle }}</small>
+        <small v-else-if="card.usage === null">{{ card.subtitle }}</small>
         <button
           v-if="card.machineKey || !card.dependency"
           class="nodrag nopan own"
@@ -102,17 +104,15 @@
   </section>
 </template>
 <script setup lang="ts">
+import RecipeRouteButton from 'src/jei/components/RecipeRouteButton.vue';
+
 import { computed } from 'vue';
 import { useVueFlow } from '@vue-flow/core';
 import { lod, type Card } from '../planner/cirrusLayout';
 import CirrusHandles from './CirrusHandles.vue';
-const props = defineProps<{ card: Card; id: string; selected: boolean }>();
+defineProps<{ card: Card; id: string; selected: boolean }>();
 const emit = defineEmits<{ toggle: [] }>();
 const { viewport } = useVueFlow();
-const load = computed(() => {
-  const { machines, count } = props.card;
-  return machines && count ? Math.min(100, Math.round((machines / count) * 100)) : null;
-});
 const level = computed(() => lod(viewport.value.zoom));
 </script>
 <style scoped>
@@ -275,7 +275,14 @@ em {
   font: 11px Consolas;
   color: #a4bad5;
 }
+.load span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
 meter {
+  min-width: 38px;
+  width: 0;
   flex: 1;
   height: 11px;
 }

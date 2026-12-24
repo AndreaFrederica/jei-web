@@ -29,7 +29,7 @@
             <option :value="false">Cirrus 卡片</option>
             <option :value="true">原版卡片</option>
           </select>
-          <label v-if="ccMode !== 'original' && !ccClassic" class="cc-load"><input v-model="ccShowLoad" type="checkbox" />机器负载条</label>
+          <label v-if="ccMode !== 'original' && !ccClassic" class="cc-load"><input v-model="ccShowLoad" type="checkbox" />总产 / 已用</label>
     </CirrusPanel>
     <template #edge-cirrus="wire"><CirrusEdge :wire="wire" /></template>
     <template #node-cirrus="step">
@@ -101,6 +101,7 @@
           @click.stop="emit('update:selected-node-id', p.id)"
           @dblclick.stop
         >
+          <RecipeRouteButton :items="p.data.outputItemKeys ?? [p.data.itemKey]" />
           <div class="planner__flow-node-title">{{ p.data.title }}</div>
           <div class="planner__flow-node-sub">
             {{ p.data.subtitle }}
@@ -166,6 +167,7 @@
           @click.stop="emit('update:selected-node-id', p.id)"
           @dblclick.stop
         >
+          <RecipeRouteButton :items="p.data.outputItemKeys ?? [p.data.itemKey]" />
           <div class="planner__flow-node-title">
             {{ p.data.title }}
             <q-badge v-if="p.data.machineCount" color="accent" class="q-ml-xs"
@@ -256,6 +258,8 @@
 </template>
 
 <script setup lang="ts">
+import RecipeRouteButton from 'src/jei/components/RecipeRouteButton.vue';
+
 import 'src/jei/components/cirrusCards.css';
 import { Panel as CirrusPanel } from '@vue-flow/core';
 import CirrusHandles from 'src/jei/components/CirrusHandles.vue';

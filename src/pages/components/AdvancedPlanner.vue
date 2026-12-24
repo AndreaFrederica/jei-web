@@ -3,6 +3,21 @@
     v-bind="$attrs"
     :class="['advanced-planner', 'column', 'no-wrap', { 'advanced-planner--embedded': embeddedMode }]"
   >
+    <RecipeRouteDialog v-if="props.index" :items="routeItems" :index="props.index"
+      :name="itemName" :selected="selectedRecipeIdByItemKeyHash" :raw="forcedRawItemKeyHashes"
+      v-bind="lpMode ? { limits: routeLimits, production: routeRates, scenario: routeScenario } : {}" @allocate="allocateRoutes"
+      :is-target="hash => targetRootHashes.has(hash)" @choose="applyRoute" @close="routeItems = []" />
+    <div v-if="lpMode && Object.keys(routeLimits).length" class="q-pa-sm">
+      已设置 {{ Object.keys(routeLimits).length }} 个物品的线路限制
+      <template v-for="(_, hash) in routeLimits" :key="hash">
+        <button v-if="props.index?.itemsByKeyHash.get(hash)" class="q-mx-xs"
+          @click="routeItems = [props.index!.itemsByKeyHash.get(hash)!.key]">
+          {{ props.index.itemsByKeyHash.get(hash)?.name }}
+        </button>
+      </template>
+      <button @click="clearAllRoutes">清除全部线路限制</button>
+      <strong v-if="routeWarning" role="alert" class="text-negative">{{routeWarning}}</strong>
+    </div>
     <q-card
       v-if="embeddedMode && embeddedHeaderCollapsed"
       flat
@@ -356,6 +371,11 @@
 </template>
 
 <script setup lang="ts">
+import {resolvePlannerScenario} from 'src/jei/planner/plannerConfig';
+import {normalizeRouteLimits,routeProduction,type RouteLimits,type RouteLimit} from 'src/jei/planner/routeLimits';
+import RecipeRouteDialog from 'src/jei/components/RecipeRouteDialog.vue';
+import { provideRecipeRoute } from 'src/jei/components/recipeRoute';
+
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 
 // The template has multiple root nodes (main div + q-dialog + line-width-curve-editor),
@@ -383,7 +403,7 @@ import {
   buildEnhancedRequirementTree,
   sortRecipeOptionsForItem,
 } from 'src/jei/planner/planner';
-import { ObjectiveType, ObjectiveUnit } from 'src/jei/planner/types';
+import { ObjectiveType, ObjectiveUnit, ResultType } from 'src/jei/planner/types';
 import type { PlannerResult } from 'src/jei/planner/types';
 import AdvancedPlannerDecisionCard from 'src/pages/components/advanced-planner/AdvancedPlannerDecisionCard.vue';
 import AdvancedPlannerAddTargetDialog from 'src/pages/components/advanced-planner/AdvancedPlannerAddTargetDialog.vue';
@@ -582,6 +602,13 @@ const useProductRecovery = ref(false);
 const integerMachines = ref(true);
 const discreteMachineRates = ref(true);
 const preferSingleRecipeChain = ref(true);
+const routeLimits = ref<RouteLimits>({});
+const routeScenario = computed(() => resolvePlannerScenario(props.pack?.manifest.planner, {
+  ...(plannerProfileId.value ? {profileId:plannerProfileId.value} : {}),
+  enabledFeatureIds:enabledPlannerFeatureIds.value,
+}));
+const routeRates = computed(()=>routeProduction(lpResult.value?.lpFlow));
+const routeWarning=ref('');
 const plannerProfileId = ref<string | null>(null);
 const enabledPlannerFeatureIds = ref<Set<string>>(new Set());
 const enabledPlannerFeatureIdsList = computed(() =>
@@ -730,6 +757,7 @@ function buildEmbeddedPlanPayload(): PlannerSavePayload | null {
     useProductRecovery: initialState?.useProductRecovery === true,
     integerMachines: initialState?.integerMachines !== false,
     discreteMachineRates: initialState?.discreteMachineRates !== false,
+    routeLimits: normalizeRouteLimits(initialState?.routeLimits),
     preferSingleRecipeChain: initialState?.preferSingleRecipeChain !== false,
     ...(initialState?.plannerProfileId
       ? { plannerProfileId: initialState.plannerProfileId }
@@ -794,6 +822,7 @@ function buildCurrentPlanPayload(
     useProductRecovery: useProductRecovery.value,
     integerMachines: integerMachines.value,
     discreteMachineRates: discreteMachineRates.value,
+    routeLimits: routeLimits.value,
     preferSingleRecipeChain: preferSingleRecipeChain.value,
     ...(plannerProfileId.value ? { plannerProfileId: plannerProfileId.value } : {}),
     enabledPlannerFeatureIds: enabledPlannerFeatureIdsList.value,
@@ -1146,6 +1175,7 @@ const loadSavedPlan = (payload: PlannerSavePayload) => {
   useProductRecovery.value = payload.useProductRecovery === true;
   integerMachines.value = payload.integerMachines !== false;
   discreteMachineRates.value = payload.discreteMachineRates !== false;
+  routeLimits.value=normalizeRouteLimits(payload.routeLimits);
   preferSingleRecipeChain.value = payload.preferSingleRecipeChain !== false;
   applyPlannerScenarioSelection(payload.plannerProfileId, payload.enabledPlannerFeatureIds);
   forcedRawItemKeyHashes.value = new Set(payload.forcedRawItemKeyHashes ?? []);
@@ -1207,6 +1237,7 @@ const removeTarget = (index: number) => {
   targets.value.splice(index, 1);
   // 如果没有目标了，重置规划状态
   if (targets.value.length === 0) {
+    routeLimits.value = {};
     resetPlanning();
   } else {
     invalidatePlanningIfNeeded();
@@ -1235,12 +1266,16 @@ const updateTargetType = (index: number, type: ObjectiveType) => {
 };
 
 const clearTargets = () => {
+  routeLimits.value = {};
   targets.value = [];
   forcedRawItemKeyHashes.value = new Set();
   resetPlanning();
 };
 
 const resetPlanning = () => {
+  routeWarning.value = '';
+  lpSolveRequestId++;
+  lpSolving.value = false;
   planningStarted.value = false;
   lpPendingAfterDecisions.value = false;
   calcPlanDirty.value = false;
@@ -1263,6 +1298,7 @@ const invalidatePlanningIfNeeded = () => {
 /** 提取 LP 求解逻辑，供多处复用 */
 const runLpSolve = () => {
   if (!props.index || !props.pack) return;
+  routeWarning.value='';
   const requestId = ++lpSolveRequestId;
   lpResult.value = null;
   lpSolving.value = true;
@@ -1275,12 +1311,22 @@ const runLpSolve = () => {
     forcedRawItemKeyHashes: forcedRawItemKeyHashes.value,
     integerMachines: integerMachines.value,
     discreteMachineRates: discreteMachineRates.value,
+    routeLimits: routeLimits.value,
     preferSingleRecipeChain: preferSingleRecipeChain.value,
     ...(plannerProfileId.value ? { plannerProfileId: plannerProfileId.value } : {}),
     enabledPlannerFeatureIds: new Set(enabledPlannerFeatureIds.value),
   })
     .then(({ result, mergedRecipeSelections }) => {
       if (requestId !== lpSolveRequestId) return;
+      const timedOut=result.diagnostics?.solverReturnCode==='time_limit';
+      if(timedOut && result.resultType === ResultType.Solved) routeWarning.value='已找到可行分流方案，限时内未确认最优。';
+      if(result.resultType !== ResultType.Solved && Object.keys(routeLimits.value).length){
+        routeWarning.value=timedOut?'求解超时，未能确认可行方案。下图仅供修改配方。':'未找到可行方案。请检查各路线的产量上下限、需求与机器数量限制。下图仅供修改配方。';
+        lpSolving.value=false;
+        calcPlanDirty.value=true;
+        if(!mergedTree.value) buildMergedTree();
+        return;
+      }
       lpResult.value = result;
       lpSolving.value = false;
       selectedRecipeIdByItemKeyHash.value = mergedRecipeSelections;
@@ -1293,6 +1339,7 @@ const runLpSolve = () => {
     })
     .catch((e) => {
       if (requestId !== lpSolveRequestId) return;
+      if(Object.keys(routeLimits.value).length) routeWarning.value='线路限制求解失败，请检查配方是否可用。';
       console.error('[LP] solve failed', e);
       lpResult.value = null;
       lpSolving.value = false;
@@ -1606,6 +1653,7 @@ function emitLiveState() {
     useProductRecovery: useProductRecovery.value,
     integerMachines: integerMachines.value,
     discreteMachineRates: discreteMachineRates.value,
+    routeLimits: routeLimits.value,
     preferSingleRecipeChain: preferSingleRecipeChain.value,
     ...(plannerProfileId.value ? { plannerProfileId: plannerProfileId.value } : {}),
     enabledPlannerFeatureIds: enabledPlannerFeatureIdsList.value,
@@ -1880,6 +1928,43 @@ defineExpose({
   addTarget,
   loadSavedPlan,
 });
+const routeItems = provideRecipeRoute();
+function clearAllRoutes(){
+  routeLimits.value={};
+  if (planningStarted.value) runLpSolve();
+  emitLiveState();
+}
+function allocateRoutes(hash:string,rows:RouteLimit[]){
+  const next={...routeLimits.value};
+  if(rows.length) next[hash]=rows;
+  else delete next[hash];
+  routeLimits.value=next;
+  if (forcedRawItemKeyHashes.value.has(hash)) {
+    skipNextForcedRawAutoRecompute += 1;
+    setForcedRawByKeyHash(hash, false);
+  }
+  lpPendingAfterDecisions.value=false;
+  if (planningStarted.value) runLpSolve();
+  emitLiveState();
+}
+function applyRoute(hash: string, recipe: string | null) {
+  if (recipe === null) {
+    const next = {...routeLimits.value};
+    delete next[hash];
+    routeLimits.value = next;
+    setForcedRawByKeyHash(hash, !forcedRawItemKeyHashes.value.has(hash));
+    return;
+  }
+  if(lpMode.value){
+    allocateRoutes(hash,[{recipeId:recipe,min:0,max:null}]);
+    return;
+  }
+  if (forcedRawItemKeyHashes.value.has(hash)) {
+    skipNextForcedRawAutoRecompute += 1;
+    setForcedRawByKeyHash(hash, false);
+  }
+  setRecipeChoice(hash, recipe);
+}
 </script>
 
 <style scoped>

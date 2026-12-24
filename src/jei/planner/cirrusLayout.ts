@@ -18,7 +18,8 @@ export type Card = {
   owned: boolean;
   machineKey?: ItemKey;
   dependency: boolean;
-  showLoad: boolean;
+  routeItems: ItemKey[];
+  usage: number | null;
   inputs: Port[];
   outputs: Port[];
   members: string[];
@@ -86,6 +87,7 @@ export function layoutCirrus(
   dependency: boolean,
   showLoad = false,
   classic = false,
+  measured = new Map<string, { w: number; h: number }>(),
 ) {
   if (mode === 'original') return { nodes, edges: raw };
   const vertical = mode === 'tb' || mode === 'bt',
@@ -143,6 +145,18 @@ export function layoutCirrus(
     if (i === owner.get(edge.target) && group.indexOf(edge.source) >= group.indexOf(edge.target))
       returnTotals.set(i, (returnTotals.get(i) ?? 0) + 1);
   }
+  const usage = new Map<string, number>();
+  if (showLoad && !classic) {
+    for (const node of nodes) {
+      let used = 0,
+        total = 0;
+      for (const detail of node.data?.outputDetails ?? []) {
+        used += detail.demanded;
+        total += detail.demanded + Math.max(0, detail.surplusRate);
+      }
+      if (total > 0 && process(node.id)) usage.set(node.id, used / total);
+    }
+  }
   const blocks = groups.map((g, i) => {
     const loop = g.length > 1 || self.has(g[0]!);
     const id = loop ? 'cirrus-loop-' + encodeURIComponent(JSON.stringify([...g].sort())) : g[0]!;
@@ -152,14 +166,17 @@ export function layoutCirrus(
     const dimensions = g.map((id) => {
       const slots = Math.max(1, inbound.get(id) ?? 0, outbound.get(id) ?? 0);
       const data = byId.get(id)?.data;
-      if (classic && open) return { w: 320, h: Math.max(80, (data?.outputDetails?.length ?? 0) * 52 + 24) };
+      if (classic)
+        return (
+          measured.get(id) ?? {
+            w: 320,
+            h: Math.max(80, (data?.outputDetails?.length ?? 0) * 56 + 24),
+          }
+        );
       return process(id)
         ? {
             w: 276,
-            h:
-              78 +
-              Math.min(6, slots) * 26 +
-              (showLoad && data?.machines && data.machineCount ? 16 : 0),
+            h: 78 + Math.min(6, slots) * 26 + (usage.has(id) ? 16 : 0),
           }
         : { w: 194, h: 64 };
     });
@@ -261,7 +278,11 @@ export function layoutCirrus(
       machines: d?.machines,
       seconds: d?.recipeTime,
       dependency,
-      showLoad,
+      routeItems: (frame ? b.g : [id]).flatMap(key => {
+        const data = byId.get(key)?.data;
+        return data?.outputItemKeys ?? (data?.itemKey ? [data.itemKey] : []);
+      }),
+      usage: usage.get(id) ?? null,
       owned: false,
       returnCount: 0,
       ...(d?.machineItemId ? { machineKey: { id: d.machineItemId } } : {}),

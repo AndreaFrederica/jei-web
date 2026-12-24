@@ -1,3 +1,4 @@
+import { useCirrus } from '../components/useCirrus';
 import { it, expect } from 'vitest';
 import { layoutCirrus, lod } from './cirrusLayout';
 import { routeWires } from './cirrusRouting';
@@ -108,4 +109,73 @@ it('separates two overlapping return runs in a three-step loop', () => {
   const graph = layoutCirrus(nodes, links, 'lr', new Set([id]), false);
   const rails = graph.edges.filter((e) => e.data.feedback).map((e) => e.data.returnY);
   expect(new Set(rails).size).toBe(2);
+});
+
+it('keeps the last safe drop and defaults to classic only for dependency graphs', () => {
+  const flow = useCirrus(
+    () => nodes,
+    () => [],
+    false,
+  );
+  expect(flow.classic.value).toBe(false);
+  expect(
+    useCirrus(
+      () => nodes,
+      () => [],
+      true,
+    ).classic.value,
+  ).toBe(true);
+  const [a, b] = flow.graph.value.nodes;
+  const safe = { x: 900, y: 0 };
+  flow.drag({ ...a!, position: safe });
+  flow.drag({ ...a!, position: b!.position });
+  expect(flow.graph.value.nodes[0]!.position).toEqual(safe);
+});
+
+it('reserves measured classic height outside loops', () => {
+  const sizes = new Map(nodes.map((n) => [n.id, { w: 310, h: 270 }] as const));
+  const g = layoutCirrus(nodes, [], 'lr', new Set(), false, false, true, sizes);
+  expect(g.nodes[1]!.position.y - g.nodes[0]!.position.y).toBe(310);
+});
+
+it('shows the used fraction of combined outputs independently of machine count', () => {
+  const flow = useCirrus(
+    () => [
+      {
+        ...nodes[0]!,
+        type: 'lineMachineNode',
+        data: {
+          outputDetails: [
+            { demanded: 2, surplusRate: 2 },
+            { demanded: 4, surplusRate: 0 },
+          ],
+        },
+      },
+    ],
+    () => [],
+    false,
+  );
+  const card = flow.graph.value.nodes[0]!.data;
+  expect(card.usage).toBe(0.75);
+  flow.showLoad.value = false;
+  expect(flow.graph.value.nodes[0]!.data.usage).toBeNull();
+  expect(flow.graph.value.nodes[0]!.data.height).toBe(card.height - 16);
+});
+
+it('edits the output items of a machine or loop instead of the machine item', () => {
+  const model = nodes.map((n) => ({
+    ...n,
+    type: 'lineMachineNode',
+    data: {
+      machineItemId: 'machine',
+      outputItemKeys: [{ id: n.id }, { id: 'extra' }],
+    },
+  }));
+  const graph = layoutCirrus(model, edges, 'lr', new Set(), false);
+  expect(graph.nodes.find((n) => n.id === 'a')!.data.routeItems).toEqual([
+    { id: 'a' },
+    { id: 'extra' },
+  ]);
+  const loop = graph.nodes.find((n) => n.data.kind === 'loop')!;
+  expect(loop.data.routeItems).toEqual(expect.arrayContaining([{ id: 'b' }, { id: 'c' }]));
 });

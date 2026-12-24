@@ -1,3 +1,4 @@
+import type { RouteLimits } from 'src/jei/planner/routeLimits';
 import type { ItemId, ItemKey } from 'src/jei/types';
 import type { ObjectiveType, ObjectiveUnit } from './types';
 
@@ -62,6 +63,7 @@ export type PlannerSavePayload = {
   useProductRecovery?: boolean;
   integerMachines?: boolean;
   discreteMachineRates?: boolean;
+  routeLimits?: RouteLimits;
   preferSingleRecipeChain?: boolean;
   plannerProfileId?: string;
   enabledPlannerFeatureIds?: string[];
@@ -85,6 +87,7 @@ export type PlannerInitialState = {
   useProductRecovery?: boolean;
   integerMachines?: boolean;
   discreteMachineRates?: boolean;
+  routeLimits?: RouteLimits;
   preferSingleRecipeChain?: boolean;
   plannerProfileId?: string;
   enabledPlannerFeatureIds?: string[];
@@ -100,6 +103,7 @@ export type PlannerLiveState = {
   useProductRecovery?: boolean;
   integerMachines?: boolean;
   discreteMachineRates?: boolean;
+  routeLimits?: RouteLimits;
   preferSingleRecipeChain?: boolean;
   plannerProfileId?: string;
   enabledPlannerFeatureIds?: string[];

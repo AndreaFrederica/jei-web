@@ -19,6 +19,7 @@ describe('plannerShare', () => {
     integerMachines: true,
     discreteMachineRates: true,
     preferSingleRecipeChain: false,
+    routeLimits: {'iron-plate':[{recipeId:'smelt-iron',min:0,max:60},{recipeId:'smelt-fast',min:20,max:null}]},
     plannerProfileId: 'jinlong-1.4',
     enabledPlannerFeatureIds: ['water-node', 'tundra-transfer'],
     selectedRecipeIdByItemKeyHash: {

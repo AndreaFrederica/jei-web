@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import type { Recipe, RecipeTypeDef } from '../types';
 import type { JeiIndex } from '../indexing/buildIndex';
@@ -37,7 +38,7 @@ function createIndex(recipes: Recipe[], producing: Record<string, string[]>): Je
 }
 
 describe('solveLp integerMachines', () => {
-  it.skip('allows integer machines to satisfy demand with reduced discrete rates before adding another machine', async () => {
+  it('allows integer machines to satisfy demand with reduced discrete rates before adding another machine', async () => {
     const recipes: Recipe[] = [
       {
         id: 'rA',
@@ -88,4 +89,48 @@ describe('solveLp integerMachines', () => {
     expect(integerWholeMachines.recipeRates.get('rA')).toBeCloseTo(1, 6);
     expect(integerWholeMachines.surpluses.get(itemKeyHash({ id: 'A' })) ?? 0).toBeCloseTo(0.5, 6);
   });
+});
+
+it('allocates demand between bounded routes in output units per minute', async () => {
+  const recipes = [1, 2, 3].map(
+    (i) =>
+      ({
+        id: 'r' + i,
+        type: 't',
+        slotContents: { out1: { kind: 'item', id: 'A', amount: i } },
+        params: { time: 1 },
+      }) as unknown as Recipe,
+  );
+  const hash = itemKeyHash({ id: 'A' });
+  const state = (max: number) =>
+    buildMatrixState({
+      objectives: [
+        {
+          id: 'obj',
+          targetId: 'A',
+          value: rational(100),
+          unit: ObjectiveUnit.PerMinute,
+          type: ObjectiveType.Output,
+        },
+      ],
+      index: createIndex(recipes, { A: ['r1', 'r2', 'r3'] }),
+      selectedRecipeIdByItemKeyHash: new Map(),
+      selectedItemIdByTagId: new Map(),
+      defaultNs: 'test',
+      routeLimits: {
+        [hash]: [
+          { recipeId: 'r1', min: 20, max: 60 },
+          { recipeId: 'r2', min: 0, max },
+        ],
+      },
+    });
+  const plan = state(40);
+  expect([...plan.recipes.keys()]).toEqual(['r1', 'r2']);
+  const result = await solveLp(plan);
+  expect(result.resultType).toBe(ResultType.Solved);
+  expect(result.recipeRates.get('r1')! * 60).toBeCloseTo(60);
+  expect(result.recipeRates.get('r2')! * 120).toBeCloseTo(40);
+  expect((await solveLp(state(39))).resultType).toBe(ResultType.Infeasible);
+  const lower = await solveLp(state(100));
+  expect(lower.recipeRates.get('r1')! * 60).toBeCloseTo(20);
 });

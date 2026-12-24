@@ -44,6 +44,7 @@ export interface SolverCostSettings {
 }
 
 export interface SolverOptions {
+  routeTimeLimitMs?: number;
   integerMachines?: boolean;
   discreteMachineRates?: boolean;
 }
@@ -415,7 +416,11 @@ export async function solveLp(
   let returnCode: string = String(simplexReturnCode);
   let status: string = String(model.status);
   if (solveAsMip) {
-    const mipReturnCode = model.intopt({ msgLevel: 'off', presolve: true });
+    const mipReturnCode = model.intopt({
+      msgLevel: 'off',
+      presolve: true,
+      ...(options.routeTimeLimitMs ? {limitTime:options.routeTimeLimitMs} : {}),
+    });
     returnCode = String(mipReturnCode);
     status = String(model.statusMIP);
   }
@@ -423,7 +428,7 @@ export async function solveLp(
   const solverReturnCode = returnCode;
 
   let resultType: ResultType;
-  if (returnCode === 'ok' && (status === 'optimal' || status === 'feasible')) {
+  if ((returnCode === 'ok' || returnCode === 'time_limit') && (status === 'optimal' || status === 'feasible')) {
     resultType = ResultType.Solved;
   } else if (status === 'infeasible' || status === 'no_feasible') {
     resultType = ResultType.Infeasible;

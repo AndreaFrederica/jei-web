@@ -5,10 +5,41 @@ export function useCirrus(getNodes: () => Node[], getEdges: () => Edge[], depend
   const mode = ref<Mode>(dependency ? 'tb' : 'lr'),
     expanded = ref(new Set<string>());
   const api = shallowRef<VueFlowStore>();
-  const classic = ref(false);
-  const showLoad = ref(false);
+  const classic = ref(dependency);
+  const showLoad = ref(true);
+  const measured = shallowRef(new Map<string, { w: number; h: number }>());
+  watch(
+    () =>
+      classic.value && mode.value !== 'original'
+        ? api.value?.nodes.value.map((n) => ({
+            id: n.id,
+            classic: !!n.data?.cirrusPorts,
+            w: n.dimensions.width,
+            h: n.dimensions.height,
+          }))
+        : undefined,
+    (sizes, _, onCleanup) => {
+      if (!sizes) return;
+      const next = new Map(measured.value);
+      let changed = false;
+      for (const { id, classic, w, h } of sizes) {
+        const old = next.get(id);
+        if (classic && w && h && (old?.w !== w || old?.h !== h)) {
+          next.set(id, { w, h });
+          changed = true;
+        }
+      }
+      if (!changed) return;
+      // Avoid resizing Vue Flow nodes during the same ResizeObserver delivery.
+      const frame = requestAnimationFrame(() => {
+        measured.value = next;
+      });
+      onCleanup(() => cancelAnimationFrame(frame));
+    },
+    { flush: 'post' },
+  );
   const owned = ref(new Set<string>());
-  const moved = new Map<string, Node['position']>();
+  const moved = shallowRef(new Map<string, Node['position']>());
   const graph = computed(() => {
     const originals = new Map(getNodes().map((n) => [n.id, n]));
     const g = layoutCirrus(
@@ -19,8 +50,23 @@ export function useCirrus(getNodes: () => Node[], getEdges: () => Edge[], depend
       dependency,
       !classic.value && showLoad.value,
       classic.value,
+      measured.value,
     );
-    if (mode.value !== 'original')
+    if (mode.value !== 'original') {
+      // Apply saved positions only when they leave every other card and loop frame clear.
+      for (const n of g.nodes) {
+        const pos = moved.value.get(n.id);
+        if (!pos || !n.draggable) continue;
+        const blocked = g.nodes.some(
+          (other) =>
+            other !== n &&
+            pos.x < other.position.x + other.data.width + 8 &&
+            pos.x + n.data.width + 8 > other.position.x &&
+            pos.y < other.position.y + other.data.height + 8 &&
+            pos.y + n.data.height + 8 > other.position.y,
+        );
+        if (!blocked) n.position = { ...pos };
+      }
       for (const n of g.nodes) {
         n.data.owned = owned.value.has(n.data.machineKey?.id ?? n.id);
         const original = originals.get(n.id);
@@ -28,13 +74,12 @@ export function useCirrus(getNodes: () => Node[], getEdges: () => Edge[], depend
           n.type = original.type;
           n.data = { ...original.data, mode: mode.value, cirrusPorts: n.data };
         }
-        const pos = moved.get(n.id);
-        if (pos && n.draggable) n.position = pos;
       }
+    }
     return g;
   });
   function reset() {
-    moved.clear();
+    moved.value.clear();
     expanded.value = new Set(expanded.value);
     void nextTick(() =>
       requestAnimationFrame(() => {
@@ -55,7 +100,10 @@ export function useCirrus(getNodes: () => Node[], getEdges: () => Edge[], depend
   }
   function drag(node: Node) {
     if (mode.value === 'original') return false;
-    moved.set(node.id, { ...node.position });
+    const previous = moved.value;
+    moved.value = new Map(previous).set(node.id, { ...node.position });
+    const placed = graph.value.nodes.find((n) => n.id === node.id)?.position;
+    if (placed?.x !== node.position.x || placed.y !== node.position.y) moved.value = previous;
     return true;
   }
   return { graph, classic, showLoad, mode, api, toggle, reset, drag };

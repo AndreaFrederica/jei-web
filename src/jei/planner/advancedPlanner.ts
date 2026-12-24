@@ -1,3 +1,4 @@
+import type { RouteLimits } from 'src/jei/planner/routeLimits';
 /**
  * advancedPlanner.ts
  *
@@ -55,6 +56,7 @@ export interface AdvancedPlannerInput {
    * Prefer a single deterministic recipe chain per item in LP mode instead of
    * allowing multiple candidate producers to coexist and split flow.
    */
+  routeLimits?: RouteLimits;
   preferSingleRecipeChain?: boolean;
   /** Declarative rules supplied by the active data pack. */
   plannerConfig?: PackPlannerConfig;
@@ -102,12 +104,14 @@ export async function solveAdvanced(input: AdvancedPlannerInput): Promise<Planne
     defaultNs,
     maximizeType,
     preferSingleRecipeChain,
+    ...(input.routeLimits ? { routeLimits: input.routeLimits } : {}),
     ...(plannerConfig ? { plannerConfig } : {}),
     ...(plannerSettings ? { plannerSettings } : {}),
   });
 
   // ── 2. Solve LP ───────────────────────────────────────────────────────────
   const solverResult = await solveLp(state, solverCosts, {
+    ...(input.routeLimits && Object.keys(input.routeLimits).length ? { routeTimeLimitMs: 5000 } : {}),
     integerMachines,
     discreteMachineRates,
   });

@@ -66,3 +66,7 @@
 .cc-classic .cc.open {
   background: #7564ae12;
 }
+
+body:not(.body--dark) .cc-classic .planner__flow-node {
+  color: #23364e;
+}

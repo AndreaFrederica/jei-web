@@ -367,6 +367,7 @@
 </template>
 
 <script setup lang="ts">
+import { normalizeRouteLimits, type RouteLimits } from 'src/jei/planner/routeLimits';
 import { computed, nextTick, onMounted, onUnmounted, ref, watch, provide } from 'vue';
 import { useQuasar } from 'quasar';
 import { useRoute, useRouter } from 'vue-router';
@@ -610,6 +611,7 @@ type SavedPlan = {
   useProductRecovery?: boolean;
   integerMachines?: boolean;
   discreteMachineRates?: boolean;
+  routeLimits?: RouteLimits;
   preferSingleRecipeChain?: boolean;
   plannerProfileId?: string;
   enabledPlannerFeatureIds?: string[];
@@ -2197,6 +2199,7 @@ function openPlannerPayload(payload: PlannerSavePayload, loadKey = `share:${Date
     useProductRecovery: payload.useProductRecovery === true,
     integerMachines: payload.integerMachines !== false,
     discreteMachineRates: payload.discreteMachineRates !== false,
+    routeLimits: normalizeRouteLimits(payload.routeLimits),
     preferSingleRecipeChain: payload.preferSingleRecipeChain !== false,
     ...(payload.plannerProfileId ? { plannerProfileId: payload.plannerProfileId } : {}),
     ...(payload.enabledPlannerFeatureIds
@@ -3989,6 +3992,7 @@ function normalizePlannerLiveState(v: unknown): PlannerLiveState {
     useProductRecovery: obj.useProductRecovery === true,
     integerMachines: obj.integerMachines !== false,
     discreteMachineRates: obj.discreteMachineRates !== false,
+    routeLimits: normalizeRouteLimits(obj.routeLimits),
     preferSingleRecipeChain: obj.preferSingleRecipeChain !== false,
     ...(plannerProfileId ? { plannerProfileId } : {}),
     ...(enabledPlannerFeatureIds ? { enabledPlannerFeatureIds } : {}),
@@ -4096,6 +4100,7 @@ async function loadPlans(packId: string): Promise<SavedPlan[]> {
           useProductRecovery,
           integerMachines,
           discreteMachineRates,
+          routeLimits: normalizeRouteLimits(obj.routeLimits),
           preferSingleRecipeChain,
           ...(plannerProfileId ? { plannerProfileId } : {}),
           ...(enabledPlannerFeatureIds ? { enabledPlannerFeatureIds } : {}),
@@ -4151,6 +4156,7 @@ function savePlannerPlan(payload: PlannerSavePayload) {
     useProductRecovery: payload.useProductRecovery === true,
     integerMachines: payload.integerMachines !== false,
     discreteMachineRates: payload.discreteMachineRates !== false,
+    routeLimits: normalizeRouteLimits(payload.routeLimits),
     preferSingleRecipeChain: payload.preferSingleRecipeChain !== false,
     ...(payload.plannerProfileId ? { plannerProfileId: payload.plannerProfileId } : {}),
     ...(payload.enabledPlannerFeatureIds
@@ -4181,6 +4187,7 @@ function openSavedPlan(p: SavedPlan) {
       useProductRecovery: p.useProductRecovery === true,
       integerMachines: p.integerMachines !== false,
       discreteMachineRates: p.discreteMachineRates !== false,
+      routeLimits: normalizeRouteLimits(p.routeLimits),
       preferSingleRecipeChain: p.preferSingleRecipeChain !== false,
       ...(p.plannerProfileId ? { plannerProfileId: p.plannerProfileId } : {}),
       ...(p.enabledPlannerFeatureIds
@@ -4205,6 +4212,7 @@ function openSavedPlan(p: SavedPlan) {
       useProductRecovery: p.useProductRecovery === true,
       integerMachines: p.integerMachines !== false,
       discreteMachineRates: p.discreteMachineRates !== false,
+      routeLimits: normalizeRouteLimits(p.routeLimits),
       preferSingleRecipeChain: p.preferSingleRecipeChain !== false,
       ...(p.plannerProfileId ? { plannerProfileId: p.plannerProfileId } : {}),
       ...(p.enabledPlannerFeatureIds

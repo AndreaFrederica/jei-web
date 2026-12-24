@@ -1,3 +1,4 @@
+import type { RouteLimits } from 'src/jei/planner/routeLimits';
 import type { ItemId, PackData } from 'src/jei/types';
 import type { JeiIndex } from 'src/jei/indexing/buildIndex';
 import { autoPlanSelections } from 'src/jei/planner/planner';
@@ -16,6 +17,7 @@ export async function solveAdvancedPlannerLp(input: {
   forcedRawItemKeyHashes: Set<string>;
   integerMachines: boolean;
   discreteMachineRates: boolean;
+  routeLimits?: RouteLimits;
   preferSingleRecipeChain: boolean;
   plannerProfileId?: string;
   enabledPlannerFeatureIds?: Set<string>;
@@ -37,6 +39,7 @@ export async function solveAdvancedPlannerLp(input: {
     defaultNs: input.pack.manifest.gameId,
     integerMachines: input.integerMachines,
     discreteMachineRates: input.discreteMachineRates,
+    ...(input.routeLimits ? { routeLimits: input.routeLimits } : {}),
     preferSingleRecipeChain: input.preferSingleRecipeChain,
     ...(input.pack.manifest.planner ? { plannerConfig: input.pack.manifest.planner } : {}),
     plannerSettings: {

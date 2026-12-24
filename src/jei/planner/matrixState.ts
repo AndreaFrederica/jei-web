@@ -1,3 +1,4 @@
+import type { RouteLimits } from 'src/jei/planner/routeLimits';
 /**
  * matrixState.ts
  *
@@ -91,6 +92,7 @@ export function buildMatrixState(args: {
   forcedRawItemKeyHashes?: ReadonlySet<string>;
   defaultNs: string;
   maximizeType?: MaximizeType;
+  routeLimits?: RouteLimits;
   preferSingleRecipeChain?: boolean;
   plannerConfig?: PackPlannerConfig;
   plannerSettings?: PlannerScenarioSettings;
@@ -117,6 +119,7 @@ export function buildMatrixState(args: {
   const itemKeyByHash = new Map<string, ItemKey>();
   const unproduceableIds = new Set<string>();
 
+  const constraints = [...plannerScenario.constraints];
   const visitedItems = new Set<string>();
   const visitedRecipes = new Set<string>();
 
@@ -148,6 +151,23 @@ export function buildMatrixState(args: {
       const recipe = index.recipesById.get(recipeId);
       return recipe ? isRecipeEnabledForScenario(recipe, plannerScenario) : false;
     });
+    const routes = args.routeLimits?.[h];
+    if (routes?.length) {
+      for (const {recipeId,min,max} of routes) {
+        if (!producingIds.includes(recipeId)) throw new Error('当前场景不可用的配方 ' + recipeId);
+        exploreRecipe(recipeId);
+        const amount = normalizedRecipes.get(recipeId)?.outputByHash.get(h);
+        if (!amount || !Number.isFinite(min) || min < 0 ||
+            (max !== null && (!Number.isFinite(max) || max < min))) throw new Error('无效的路线产量限制 ' + recipeId);
+        if (min > 0 || max !== null) constraints.push({
+          id: 'route_' + constraints.length,
+          terms: [{recipeId, basis:'craft_rate', coefficient:amount * 60}],
+          lowerBound:min,
+          ...(max === null ? {} : {upperBound:max}),
+        });
+      }
+      return;
+    }
     if (producingIds.length === 0) {
       unproduceableIds.add(h);
       return;
@@ -279,7 +299,7 @@ export function buildMatrixState(args: {
     itemIds,
     itemKeyByHash,
     unproduceableIds,
-    plannerScenario,
+    plannerScenario: { ...plannerScenario, constraints },
     maximizeType,
   };
 }

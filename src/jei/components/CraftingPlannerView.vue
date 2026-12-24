@@ -1,5 +1,8 @@
 <template>
   <div class="planner">
+    <RecipeRouteDialog v-if="props.index" :items="routeItems" :index="props.index"
+      :name="itemName" :selected="selectedRecipeIdByItemKeyHash" :raw="forcedRawItemKeyHashes"
+      :is-target="hash => itemKeyHash(props.rootItemKey) === hash" @choose="applyRoute" @close="routeItems = []" />
     <q-card flat bordered class="planner__card q-pa-md">
       <div :class="['planner__toolbar', 'planner__toolbar--header']">
         <div class="text-subtitle2 planner__toolbar-title">{{ t('lineSelection') }}</div>
@@ -322,7 +325,8 @@
                     </div>
                     <div class="planner__tree-name">
                       <div class="planner__tree-name-main">
-                        {{ row.node.kind === 'item' ? itemName(row.node.itemKey) : row.node.id }}
+                        <RecipeRouteButton v-if="row.node.kind === 'item'" :items="[row.node.itemKey]" />
+                  {{ row.node.kind === 'item' ? itemName(row.node.itemKey) : row.node.id }}
                       </div>
                       <div class="planner__tree-name-sub text-caption text-grey-7">
                         {{ formatAmount(nodeDisplayAmount(row.node)) }}
@@ -424,7 +428,8 @@
                 />
                 <div v-else style="width: 28px"></div>
                 <div class="planner__tree-content">
-                  <stack-view
+                  <RecipeRouteButton v-if="row.node.kind === 'item'" :items="[row.node.itemKey]" />
+            <stack-view
                     v-if="row.node.kind === 'item'"
                     :content="{
                       kind: 'item',
@@ -649,7 +654,6 @@
             <option :value="false">Cirrus 卡片</option>
             <option :value="true">原版卡片</option>
           </select>
-          <label v-if="ccMode !== 'original' && !ccClassic" class="cc-load"><input v-model="ccShowLoad" type="checkbox" />机器负载条</label>
                 </CirrusPanel>
                 <template #edge-cirrus="wire"><CirrusEdge :wire="wire" /></template>
                 <template #node-cirrus="step">
@@ -701,7 +705,8 @@
                       class="planner__flow-node-text nopan"
                       @click.stop="selectedGraphNodeId = p.id"
                     >
-                      <div class="planner__flow-node-title">{{ p.data.title }}</div>
+                      <RecipeRouteButton :items="p.data.outputItemKeys ?? [p.data.itemKey]" />
+              <div class="planner__flow-node-title">{{ p.data.title }}</div>
                       <div class="planner__flow-node-sub">
                         {{ p.data.subtitle }}
                         <q-badge v-if="p.data.machineCount" color="accent" class="q-ml-xs">
@@ -1339,6 +1344,11 @@
 </template>
 
 <script setup lang="ts">
+import RecipeRouteButton from 'src/jei/components/RecipeRouteButton.vue';
+
+import RecipeRouteDialog from 'src/jei/components/RecipeRouteDialog.vue';
+import { provideRecipeRoute } from 'src/jei/components/recipeRoute';
+
 import 'src/jei/components/cirrusCards.css';
 import { Panel as CirrusPanel } from '@vue-flow/core';
 import CirrusHandles from 'src/jei/components/CirrusHandles.vue';
@@ -3618,7 +3628,19 @@ const totalPollution = computed(() => {
 const flowBackgroundPatternColor = computed(() =>
   Dark.isActive ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.12)',
 );
-const {graph:ccGraph,classic:ccClassic,showLoad:ccShowLoad,mode:ccMode,api:ccApi,toggle:ccToggle,reset:ccReset,drag:ccDrag}=useCirrus(()=>flowNodesStyled.value,()=>flowEdgesStyled.value,true);
+const {graph:ccGraph,classic:ccClassic,mode:ccMode,api:ccApi,toggle:ccToggle,reset:ccReset,drag:ccDrag}=useCirrus(()=>flowNodesStyled.value,()=>flowEdgesStyled.value,true);
+const routeItems = provideRecipeRoute();
+function applyRoute(hash: string, recipe: string | null) {
+  if (recipe === null) {
+    setForcedRawByKeyHash(hash, !forcedRawItemKeyHashes.value.has(hash));
+    emitLiveState();
+    return;
+  }
+  if (forcedRawItemKeyHashes.value.has(hash)) {
+    setForcedRawByKeyHash(hash, false);
+  }
+  setRecipeChoice(hash, recipe);
+}
 </script>
 
 <style scoped>

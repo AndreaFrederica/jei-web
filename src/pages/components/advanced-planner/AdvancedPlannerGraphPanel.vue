@@ -88,7 +88,6 @@
             <option :value="false">Cirrus 卡片</option>
             <option :value="true">原版卡片</option>
           </select>
-          <label v-if="ccMode !== 'original' && !ccClassic" class="cc-load"><input v-model="ccShowLoad" type="checkbox" />机器负载条</label>
         </CirrusPanel>
         <template #edge-cirrus="wire"><CirrusEdge :wire="wire" /></template>
         <template #node-cirrus="step">
@@ -155,6 +154,7 @@
               />
             </div>
             <div class="planner__flow-node-text">
+              <RecipeRouteButton :items="panel.data.outputItemKeys ?? [panel.data.itemKey]" />
               <div class="planner__flow-node-title">{{ panel.data.title }}</div>
               <div class="planner__flow-node-sub">
                 {{ panel.data.subtitle }}
@@ -231,6 +231,8 @@
 </template>
 
 <script setup lang="ts">
+import RecipeRouteButton from 'src/jei/components/RecipeRouteButton.vue';
+
 import 'src/jei/components/cirrusCards.css';
 import { Panel as CirrusPanel } from '@vue-flow/core';
 import CirrusHandles from 'src/jei/components/CirrusHandles.vue';
@@ -287,5 +289,5 @@ const flowWrapEl = ref<HTMLElement | null>(null);
 defineExpose({
   getFlowWrapEl: () => flowWrapEl.value,
 });
-const {graph:ccGraph,classic:ccClassic,showLoad:ccShowLoad,mode:ccMode,api:ccApi,toggle:ccToggle,reset:ccReset,drag:ccDrag}=useCirrus(()=>ccProps.graphFlowNodesStyled,()=>ccProps.graphFlowEdgesStyled,true);
+const {graph:ccGraph,classic:ccClassic,mode:ccMode,api:ccApi,toggle:ccToggle,reset:ccReset,drag:ccDrag}=useCirrus(()=>ccProps.graphFlowNodesStyled,()=>ccProps.graphFlowEdgesStyled,true);
 </script>
