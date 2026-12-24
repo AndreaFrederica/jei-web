@@ -49,6 +49,7 @@ export type ProductionLineNode =
     machineName?: string;
     machineCount?: number;
     machines?: number;
+    recipeTime?:number;
   };
 
 export type ProductionLineEdge =
@@ -324,6 +325,7 @@ export function buildProductionLineModel(args: {
       machineName?: string;
       machineCount?: number;
       machines?: number;
+    recipeTime?:number;
     }
   >();
   const edgeByKey = new Map<string, ProductionLineEdge>();
@@ -444,6 +446,7 @@ export function buildProductionLineModel(args: {
     const m = machineByKey.get(machineKey);
     if (!m) return;
     const mc = finiteOr((node as unknown as { machineCount?: unknown }).machineCount, 0);
+    if ("recipeTime" in node && node.recipeTime) m.recipeTime=node.recipeTime;
     const machines = finiteOr((node as unknown as { machines?: unknown }).machines, 0);
     if (mode === 'max') {
       if (Number.isFinite(mc) && mc > 0) m.machineCount = Math.max(m.machineCount ?? 0, mc);
@@ -641,6 +644,7 @@ export function buildProductionLineModel(args: {
       ...(v.machineItemId ? { machineItemId: v.machineItemId } : {}),
       ...(v.machineName ? { machineName: v.machineName } : {}),
       ...(v.machineCount !== undefined ? { machineCount: v.machineCount } : {}),
+      ...(v.recipeTime?{recipeTime:v.recipeTime}:{}),
       ...(v.machines !== undefined ? { machines: v.machines } : {}),
     });
 

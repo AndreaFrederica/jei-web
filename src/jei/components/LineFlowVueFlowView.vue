@@ -1,8 +1,9 @@
 <template>
   <VueFlow
+    class="cirrus-planner" :class="{'cc-classic': ccClassic || ccMode === 'original'}"
     :id="flowId"
-    :nodes="nodes"
-    :edges="edges"
+    :nodes="ccGraph.nodes" @init="ccApi = $event"
+    :edges="ccGraph.edges"
     :nodes-draggable="true"
     :nodes-connectable="false"
     :elements-selectable="true"
@@ -14,9 +15,32 @@
     no-drag-class-name="nodrag"
     @node-click="onNodeClick"
     @node-drag-start="onNodeDragStart"
-    @node-drag-stop="onNodeDragStop"
+    @node-drag-stop="ccDrag($event.node) || onNodeDragStop($event)"
     @pane-click="emit('update:selected-node-id', null)"
   >
+    <CirrusPanel position="top-right" class="cc-tools">
+      <select v-model="ccMode" aria-label="自动布局">
+        <option value="lr">左 → 右</option><option value="rl">右 → 左</option>
+        <option value="tb">上 → 下</option><option value="bt">下 → 上</option>
+        <option value="lanes">机器泳道</option><option value="original">原布局</option>
+      </select>
+      <button @click.stop="ccReset">重排</button>
+          <select v-if="ccMode !== 'original'" v-model="ccClassic" aria-label="卡片风格">
+            <option :value="false">Cirrus 卡片</option>
+            <option :value="true">原版卡片</option>
+          </select>
+          <label v-if="ccMode !== 'original' && !ccClassic" class="cc-load"><input v-model="ccShowLoad" type="checkbox" />机器负载条</label>
+    </CirrusPanel>
+    <template #edge-cirrus="wire"><CirrusEdge :wire="wire" /></template>
+    <template #node-cirrus="step">
+      <CirrusCard :id="step.id" :card="step.data" :selected="selectedNodeId === step.id" @toggle="ccToggle(step.id)">
+        <template #default="{item}">
+          <StackView class="nodrag nopan" :content="{...item,kind:'item',amount:1}" :item-defs-by-key-hash="itemDefsByKeyHash" variant="slot" :show-name="false" :show-subtitle="false"
+            @item-click="emit('item-click',$event)" @item-mouseenter="emit('item-mouseenter',$event)" @item-mouseleave="emit('item-mouseleave')" />
+        </template>
+      </CirrusCard>
+    </template>
+    <template #edge-default="wire"><CirrusEdge :wire="wire" /></template>
     <Background :gap="20" :pattern-color="flowBackgroundPatternColor" />
     <Controls />
     <MiniMap />
@@ -30,6 +54,8 @@
         }"
         @click.stop="emit('update:selected-node-id', p.id)"
       >
+        <CirrusHandles v-if="p.data.cirrusPorts" :id="p.id" :card="p.data.cirrusPorts" />
+        <template v-else>
         <Handle
           v-for="i in p.data.inPorts"
           :id="`t${i - 1}`"
@@ -48,6 +74,7 @@
           class="planner__handle"
           :style="{ top: `${(i / (p.data.outPorts + 1)) * 100}%` }"
         />
+        </template>
         <div
           class="planner__flow-node-icon cursor-pointer"
           @click="emit('item-click', p.data.itemKey)"
@@ -97,6 +124,8 @@
         :class="{ 'planner__flow-node--selected': selectedNodeId === p.id }"
         @click.stop="emit('update:selected-node-id', p.id)"
       >
+        <CirrusHandles v-if="p.data.cirrusPorts" :id="p.id" :card="p.data.cirrusPorts" />
+        <template v-else>
         <Handle
           v-for="i in p.data.inPorts"
           :id="`t${i - 1}`"
@@ -117,6 +146,7 @@
             top: p.data.outPorts === 1 ? '50%' : `${((i - 0.5) / p.data.outPorts) * 100}%`,
           }"
         />
+        </template>
         <div class="planner__flow-node-icon">
           <stack-view
             v-if="p.data.machineItemId"
@@ -189,6 +219,8 @@
         :class="{ 'planner__flow-node--selected': selectedNodeId === p.id }"
         @click.stop="emit('update:selected-node-id', p.id)"
       >
+        <CirrusHandles v-if="p.data.cirrusPorts" :id="p.id" :card="p.data.cirrusPorts" />
+        <template v-else>
         <Handle
           v-for="i in p.data.inPorts"
           :id="`t${i - 1}`"
@@ -209,6 +241,7 @@
             top: p.data.outPorts === 1 ? '50%' : `${((i - 0.5) / p.data.outPorts) * 100}%`,
           }"
         />
+        </template>
         <div
           class="planner__flow-node-text"
           @click.stop="emit('update:selected-node-id', p.id)"
@@ -223,6 +256,12 @@
 </template>
 
 <script setup lang="ts">
+import 'src/jei/components/cirrusCards.css';
+import { Panel as CirrusPanel } from '@vue-flow/core';
+import CirrusHandles from 'src/jei/components/CirrusHandles.vue';
+import CirrusCard from 'src/jei/components/CirrusCard.vue';
+import {useCirrus} from 'src/jei/components/useCirrus';
+import CirrusEdge from 'src/jei/components/CirrusEdge.vue';
 import type { Edge, Node } from '@vue-flow/core';
 import { Handle, Position, VueFlow } from '@vue-flow/core';
 import { Background } from '@vue-flow/background';
@@ -283,7 +322,7 @@ function outputUsedTextOf(detail: MachineOutputDetail): string {
   return detail.usedText || detail.demandedText;
 }
 
-defineProps<{
+const ccProps=defineProps<{
   flowId: string;
   nodes: Node[];
   edges: Edge[];
@@ -311,6 +350,7 @@ function onNodeDragStart(evt: { node: Node }) {
 function onNodeDragStop(evt: { node: Node }) {
   emit('node-drag-stop', evt);
 }
+const {graph:ccGraph,classic:ccClassic,showLoad:ccShowLoad,mode:ccMode,api:ccApi,toggle:ccToggle,reset:ccReset,drag:ccDrag}=useCirrus(()=>ccProps.nodes,()=>ccProps.edges,false);
 </script>
 
 <style scoped>

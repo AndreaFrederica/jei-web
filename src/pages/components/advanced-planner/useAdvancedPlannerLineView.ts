@@ -261,6 +261,8 @@ export function useAdvancedPlannerLineView(input: {
                 return machineCount > 0 ? { machineCount } : {};
               })()
             : {}),
+          ...(node.machines?{machines:node.machines}:{}),
+          ...(node.recipeTime?{recipeTime:node.recipeTime}:{}),
           outputItemKeys: node.outputItemKeys,
           ...(node.outputDetails
             ? {
@@ -305,7 +307,7 @@ export function useAdvancedPlannerLineView(input: {
         },
         data: {
           kind: edge.kind,
-          ...(edge.kind === 'item' ? { itemKey: edge.itemKey } : { fluidId: edge.fluidId }),
+          ...(edge.kind === 'item' ? { itemKey: edge.itemKey, resourceName: input.itemName(edge.itemKey) } : { fluidId: edge.fluidId }),
           ...(recovery ? { recovery: true } : {}),
           ...(surplus ? { surplus: true } : {}),
         } satisfies LineFlowEdgeData,

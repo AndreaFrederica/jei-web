@@ -1,0 +1,68 @@
+.cirrus-planner .vue-flow__edge-path {
+  stroke-linejoin: round;
+}
+
+.cc-tools {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 8px;
+  background: #edf2fa;
+  box-shadow: 0 2px 6px #13253b25;
+}
+.cc-tools select,
+.cc-tools button {
+  background: white;
+  color: #25466a;
+  border: 1px solid #ccd8e8;
+  padding: 5px 10px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+.cirrus-planner .vue-flow__node-cirrus:has(.open) {
+  pointer-events: none !important;
+}
+.body--dark .cirrus-planner .cc {
+  --paper: #1b2636;
+  --ink: #e2ebf7;
+  --line: #40516a;
+}
+
+.cirrus-planner:not(.cc-classic):has(.cc) {
+  background-color: #1f242e !important;
+  background-image:
+    linear-gradient(#a0afcc20 1px, transparent 1px),
+    linear-gradient(90deg, #a0afcc20 1px, transparent 1px),
+    linear-gradient(#a0afcc10 1px, transparent 1px),
+    linear-gradient(90deg, #a0afcc10 1px, transparent 1px);
+  background-size:
+    120px 120px,
+    120px 120px,
+    24px 24px,
+    24px 24px;
+}
+.cirrus-planner:not(.cc-classic):has(.cc) .vue-flow__background {
+  opacity: 0.2;
+}
+.cirrus-planner .vue-flow__edge-cirrus .vue-flow__edge-path {
+  filter: drop-shadow(0px 1px 1px #05070b);
+}
+.cc-tools .cc-load {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #25466a;
+  cursor: pointer;
+  padding: 0 5px;
+  white-space: nowrap;
+}
+.cc-tools {
+  flex-wrap: wrap;
+  max-width: calc(100% - 24px);
+}
+.cc-classic .vue-flow__node .planner__flow-node {
+  max-width: 320px;
+}
+.cc-classic .cc.open {
+  background: #7564ae12;
+}

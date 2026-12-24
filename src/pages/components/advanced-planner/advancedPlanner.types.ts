@@ -55,6 +55,8 @@ export type LineFlowItemData = {
 };
 
 export type LineFlowMachineData = {
+  machines?:number;
+  recipeTime?:number;
   title: string;
   subtitle: string;
   machineItemId?: string;
@@ -83,6 +85,7 @@ export type LineFlowFluidData = {
 };
 
 export type LineFlowEdgeData = {
+  resourceName?: string;
   kind: 'item' | 'fluid';
   itemKey?: ItemKey;
   fluidId?: string;

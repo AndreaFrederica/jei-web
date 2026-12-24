@@ -620,9 +620,10 @@
               ref="graphFlowWrapEl"
             >
               <VueFlow
+                class="cirrus-planner" :class="{'cc-classic': ccClassic || ccMode === 'original'}"
                 id="planner-flow"
-                :nodes="flowNodesStyled"
-                :edges="flowEdgesStyled"
+                :nodes="ccGraph.nodes" @init="ccApi = $event"
+                :edges="ccGraph.edges"
                 :nodes-draggable="true"
                 :nodes-connectable="false"
                 :elements-selectable="true"
@@ -634,9 +635,32 @@
                 no-drag-class-name="nodrag"
                 @node-click="(evt) => (selectedGraphNodeId = evt.node.id)"
                 @node-drag-start="(evt) => (selectedGraphNodeId = evt.node.id)"
-                @node-drag-stop="onGraphNodeDragStop"
+                @node-drag-stop="ccDrag($event.node) || onGraphNodeDragStop($event)"
                 @pane-click="() => (selectedGraphNodeId = null)"
               >
+                <CirrusPanel position="top-right" class="cc-tools">
+                  <select v-model="ccMode" aria-label="自动布局">
+                    <option value="lr">左 → 右</option><option value="rl">右 → 左</option>
+                    <option value="tb">上 → 下</option><option value="bt">下 → 上</option>
+                    <option value="lanes">机器泳道</option><option value="original">原布局</option>
+                  </select>
+                  <button @click.stop="ccReset">重排</button>
+          <select v-if="ccMode !== 'original'" v-model="ccClassic" aria-label="卡片风格">
+            <option :value="false">Cirrus 卡片</option>
+            <option :value="true">原版卡片</option>
+          </select>
+          <label v-if="ccMode !== 'original' && !ccClassic" class="cc-load"><input v-model="ccShowLoad" type="checkbox" />机器负载条</label>
+                </CirrusPanel>
+                <template #edge-cirrus="wire"><CirrusEdge :wire="wire" /></template>
+                <template #node-cirrus="step">
+                  <CirrusCard :id="step.id" :card="step.data" :selected="selectedGraphNodeId === step.id" @toggle="ccToggle(step.id)">
+                    <template #default="{item}">
+                      <StackView class="nodrag nopan" :content="{...item,kind:'item',amount:1}" :item-defs-by-key-hash="itemDefsByKeyHash" variant="slot" :show-name="false" :show-subtitle="false"
+                        @item-click="emit('item-click',$event)" @item-mouseenter="emit('item-mouseenter',$event)" @item-mouseleave="emit('item-mouseleave')" />
+                    </template>
+                  </CirrusCard>
+                </template>
+                <template #edge-smoothstep="wire"><CirrusEdge vertical :wire="wire" /></template>
                 <Background :gap="20" :pattern-color="flowBackgroundPatternColor" />
                 <Controls />
                 <MiniMap />
@@ -649,6 +673,7 @@
                     }"
                     @click.stop="selectedGraphNodeId = p.id"
                   >
+                    <CirrusHandles v-if="p.data.cirrusPorts" :id="p.id" :card="p.data.cirrusPorts" />
                     <div
                       class="planner__flow-node-icon cursor-pointer nodrag nopan"
                       @click="emit('item-click', p.data.itemKey)"
@@ -722,6 +747,7 @@
                     :class="{ 'planner__flow-node--selected': selectedGraphNodeId === p.id }"
                     @click.stop="selectedGraphNodeId = p.id"
                   >
+                    <CirrusHandles v-if="p.data.cirrusPorts" :id="p.id" :card="p.data.cirrusPorts" />
                     <div
                       class="planner__flow-node-text nopan"
                       @click.stop="selectedGraphNodeId = p.id"
@@ -1313,6 +1339,12 @@
 </template>
 
 <script setup lang="ts">
+import 'src/jei/components/cirrusCards.css';
+import { Panel as CirrusPanel } from '@vue-flow/core';
+import CirrusHandles from 'src/jei/components/CirrusHandles.vue';
+import CirrusCard from 'src/jei/components/CirrusCard.vue';
+import {useCirrus} from 'src/jei/components/useCirrus';
+import CirrusEdge from 'src/jei/components/CirrusEdge.vue';
 import { computed, ref, watch, onMounted, onUnmounted } from 'vue';
 import { Dark, useQuasar } from 'quasar';
 import { useI18n } from 'vue-i18n';
@@ -2585,6 +2617,8 @@ type LineFlowItemData = {
   outPorts: number;
 };
 type LineFlowMachineData = {
+  machines?:number;
+  recipeTime?:number;
   title: string;
   subtitle: string;
   machineItemId?: string;
@@ -2611,6 +2645,7 @@ type LineFlowFluidData = {
   outPorts: number;
 };
 type LineFlowEdgeData = {
+  resourceName?: string;
   kind: 'item' | 'fluid';
   itemKey?: ItemKey;
   fluidId?: string;
@@ -2708,7 +2743,9 @@ const lineFlow = computed(() => {
               return machineCount > 0 ? { machineCount } : {};
             })()
           : {}),
-        outputItemKeys: n.outputItemKeys,
+        ...(n.machines?{machines:n.machines}:{}),
+          ...(n.recipeTime?{recipeTime:n.recipeTime}:{}),
+          outputItemKeys: n.outputItemKeys,
         ...(n.outputDetails
           ? {
               outputDetails: n.outputDetails.map((d) => ({
@@ -2752,7 +2789,7 @@ const lineFlow = computed(() => {
       },
       data: {
         kind: e.kind,
-        ...(e.kind === 'item' ? { itemKey: e.itemKey } : { fluidId: e.fluidId }),
+        ...(e.kind === 'item' ? { itemKey: e.itemKey, resourceName: itemName(e.itemKey) } : { fluidId: e.fluidId }),
         ...(recovery ? { recovery: true } : {}),
         ...(surplus ? { surplus: true } : {}),
       } satisfies LineFlowEdgeData,
@@ -3581,6 +3618,7 @@ const totalPollution = computed(() => {
 const flowBackgroundPatternColor = computed(() =>
   Dark.isActive ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.12)',
 );
+const {graph:ccGraph,classic:ccClassic,showLoad:ccShowLoad,mode:ccMode,api:ccApi,toggle:ccToggle,reset:ccReset,drag:ccDrag}=useCirrus(()=>flowNodesStyled.value,()=>flowEdgesStyled.value,true);
 </script>
 
 <style scoped>
