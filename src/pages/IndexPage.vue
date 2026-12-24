@@ -54,7 +54,7 @@
         @delete-plan="deleteSavedPlan"
         @item-click="openDialogFromFavorites"
         @toggle-favorite="toggleFavorite"
-        @context-menu="onContextMenu"
+        @context-menu="(evt, keyHash) => onContextMenu(evt, keyHash, 'favorites')"
         @touch-hold="onTouchHold"
       />
 
@@ -110,7 +110,7 @@
           hoveredKeyHash = null;
           hoveredSource = 'none';
         "
-        @item-context-menu="(evt, keyHash) => onContextMenu(evt, keyHash)"
+        @item-context-menu="(evt, keyHash) => onContextMenu(evt, keyHash, 'recipe')"
         @item-touch-hold="(evt, keyHash) => onTouchHold(evt, keyHash)"
       />
 
@@ -224,6 +224,8 @@
       @update:recipe-view-mode="settingsStore.setRecipeViewMode($event)"
       :item-click-default-tab="settingsStore.itemClickDefaultTab"
       @update:item-click-default-tab="settingsStore.setItemClickDefaultTab($event)"
+      :right-click-shows-uses="settingsStore.rightClickShowsUses"
+      @update:right-click-shows-uses="settingsStore.setRightClickShowsUses($event)"
       :wiki-if-no-recipe="settingsStore.wikiIfNoRecipe"
       @update:wiki-if-no-recipe="settingsStore.setWikiIfNoRecipe($event)"
       :combine-variants="settingsStore.combineVariants"
@@ -351,7 +353,7 @@
         hoveredKeyHash = null;
         hoveredSource = 'none';
       "
-      @item-context-menu="(evt, keyHash) => onContextMenu(evt, keyHash)"
+      @item-context-menu="(evt, keyHash) => onContextMenu(evt, keyHash, 'recipe')"
       @item-touch-hold="(evt, keyHash) => onTouchHold(evt, keyHash)"
     />
 
@@ -742,13 +744,32 @@ const activePackMirrorRows = computed(() =>
   })),
 );
 
-function onContextMenu(evt: Event, keyHash: string) {
+function onContextMenu(
+  evt: Event,
+  keyHash: string,
+  source: 'list' | 'favorites' | 'recipe' = 'list',
+) {
+  if (
+    settingsStore.rightClickShowsUses &&
+    evt instanceof MouseEvent &&
+    evt.button === 2 &&
+    !evt.altKey &&
+    !('pointerType' in evt && evt.pointerType === 'touch')
+  ) {
+    if (source === 'recipe' || (source === 'favorites' && settingsStore.favoritesOpensNewStack)) {
+      openStackDialog(keyHash, 'uses');
+    } else {
+      openDialogByKeyHash(keyHash, 'uses');
+    }
+    return;
+  }
+
   contextMenuKeyHash.value = keyHash;
   const target =
     (evt.target as HTMLElement).closest('.jei-grid__cell, .stack-view') ||
     (evt.target as HTMLElement);
   contextMenuTarget.value = target as HTMLElement;
-  contextMenuRef.value?.show();
+  void nextTick(() => contextMenuRef.value?.show());
 }
 
 function onTouchHold(evt: unknown, keyHash: string) {
@@ -764,7 +785,7 @@ function onTouchHold(evt: unknown, keyHash: string) {
     (d.evt.target as HTMLElement).closest('.jei-grid__cell, .stack-view') ||
     (d.evt.target as HTMLElement);
   contextMenuTarget.value = target as HTMLElement;
-  contextMenuRef.value?.show();
+  void nextTick(() => contextMenuRef.value?.show());
 }
 
 function onContextMenuAction(

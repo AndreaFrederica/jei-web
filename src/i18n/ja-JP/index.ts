@@ -625,6 +625,7 @@ export default {
   itemIconLoadingAnimation: 'アイテムアイコン読み込みアニメーション',
   wikiIfNoRecipe: 'レシピがない場合は Wiki を開く',
   combineVariants: '同名アイテムを種類別のタブにまとめる（エンドフィールド Direct）',
+  rightClickShowsUses: 'アイテムを右クリックして用途を表示（Alt + 右クリックでメニューを開く）',
   itemClickDefaultTab: 'アイテムクリック時のデフォルトタブ',
   recipeDataSources: 'データソース',
   importShareLinkOrJson: '共有リンクまたはJSONをインポート',

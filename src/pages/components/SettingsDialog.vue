@@ -277,6 +277,11 @@
                       "
                     />
                     <q-toggle
+                      :label="t('rightClickShowsUses')"
+                      :model-value="rightClickShowsUses"
+                      @update:model-value="$emit('update:right-click-shows-uses', !!$event)"
+                    />
+                    <q-toggle
                       :label="t('wikiIfNoRecipe')"
                       :model-value="wikiIfNoRecipe"
                       @update:model-value="$emit('update:wiki-if-no-recipe', !!$event)"
@@ -1078,6 +1083,7 @@ const props = defineProps<{
   itemIconLoadingAnimation: boolean;
   itemClickDefaultTab: ItemClickDefaultTab;
   recipeViewMode: 'dialog' | 'panel';
+  rightClickShowsUses: boolean;
   wikiIfNoRecipe: boolean;
   combineVariants: boolean;
   recipeSlotShowName: boolean;
@@ -1167,6 +1173,7 @@ const emit = defineEmits<{
   'update:item-icon-loading-animation': [value: boolean];
   'update:recipe-view-mode': [value: 'dialog' | 'panel'];
   'update:item-click-default-tab': [value: ItemClickDefaultTab];
+  'update:right-click-shows-uses': [value: boolean];
   'update:wiki-if-no-recipe': [value: boolean];
   'update:combine-variants': [value: boolean];
   'update:recipe-slot-show-name': [value: boolean];

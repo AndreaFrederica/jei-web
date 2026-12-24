@@ -614,6 +614,7 @@ export default {
   itemIconLoadingAnimation: '物品图标加载动画',
   wikiIfNoRecipe: '无配方时自动打开维基',
   combineVariants: '整合模式 · 同名物品按类型分栏（终末地 Direct）',
+  rightClickShowsUses: '右键点击物品直接查看用途（Alt + 右键打开菜单）',
   itemClickDefaultTab: '点击物品默认打开',
   recipeDataSources: '数据源',
   importShareLinkOrJson: '导入分享链接或 JSON',

@@ -216,6 +216,7 @@ export const useSettingsStore = defineStore('settings', {
       debugLayout: false,
       debugNavPanel: false,
       recipeViewMode: 'panel' as 'dialog' | 'panel',
+      rightClickShowsUses: false,
       wikiIfNoRecipe: true,
       combineVariants: typeof localStorage === 'undefined' || localStorage.getItem('jei.direct.combineVariants') !== '0',
       recipeSlotShowName: true,
@@ -342,6 +343,10 @@ export const useSettingsStore = defineStore('settings', {
         debugNavPanel:
           typeof parsed.debugNavPanel === 'boolean' ? parsed.debugNavPanel : defaults.debugNavPanel,
         recipeViewMode,
+        rightClickShowsUses:
+          typeof parsed.rightClickShowsUses === 'boolean'
+            ? parsed.rightClickShowsUses
+            : defaults.rightClickShowsUses,
         wikiIfNoRecipe:
           typeof parsed.wikiIfNoRecipe === 'boolean'
             ? parsed.wikiIfNoRecipe
@@ -628,6 +633,10 @@ export const useSettingsStore = defineStore('settings', {
       this.recipeViewMode = mode;
       void this.save();
     },
+    setRightClickShowsUses(enabled: boolean) {
+      this.rightClickShowsUses = enabled;
+      void this.save();
+    },
     setWikiIfNoRecipe(enabled: boolean) {
       this.wikiIfNoRecipe = enabled;
       void this.save();
@@ -908,6 +917,7 @@ export const useSettingsStore = defineStore('settings', {
         debugLayout: this.debugLayout,
         debugNavPanel: this.debugNavPanel,
         recipeViewMode: this.recipeViewMode,
+        rightClickShowsUses: this.rightClickShowsUses,
         wikiIfNoRecipe: this.wikiIfNoRecipe,
         combineVariants: this.combineVariants,
         recipeSlotShowName: this.recipeSlotShowName,
@@ -1006,6 +1016,8 @@ export const useSettingsStore = defineStore('settings', {
       if (typeof parsed.debugNavPanel === 'boolean') this.debugNavPanel = parsed.debugNavPanel;
       if (parsed.recipeViewMode === 'panel' || parsed.recipeViewMode === 'dialog')
         this.recipeViewMode = parsed.recipeViewMode;
+      if (typeof parsed.rightClickShowsUses === 'boolean')
+        this.rightClickShowsUses = parsed.rightClickShowsUses;
       if (typeof parsed.wikiIfNoRecipe === 'boolean')
         this.wikiIfNoRecipe = parsed.wikiIfNoRecipe;
       if (typeof parsed.combineVariants === 'boolean')

@@ -2,6 +2,7 @@
   <q-menu
     v-if="target"
     ref="menuRef"
+    no-parent-event
     :model-value="open"
     @update:model-value="$emit('update:open', $event)"
     :target="target"

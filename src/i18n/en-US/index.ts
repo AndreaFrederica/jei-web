@@ -631,6 +631,7 @@ export default {
   itemIconLoadingAnimation: 'Item Icon Loading Animation',
   wikiIfNoRecipe: 'Open Wiki when there are no recipes',
   combineVariants: 'Group same-name items by type (Endfield Direct)',
+  rightClickShowsUses: 'Right-click an item to show uses (Alt + right-click opens the menu)',
   itemClickDefaultTab: 'Default Tab on Item Click',
   recipeDataSources: 'Data Sources',
   importShareLinkOrJson: 'Import Share Link or JSON',
