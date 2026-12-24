@@ -149,7 +149,6 @@ export function layoutCirrus(
     const open = loop && expanded.has(id);
     const cols = open ? Math.min(4, g.length) : 1,
       rows = Math.ceil(g.length / cols);
-    const first = g[0]!;
     const dimensions = g.map((id) => {
       const slots = Math.max(1, inbound.get(id) ?? 0, outbound.get(id) ?? 0);
       const data = byId.get(id)?.data;
